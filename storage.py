@@ -21,6 +21,7 @@ LEGACY_ACCOUNTS = BASE / "dota_accounts.json"
 
 # Настройки нового сервера по умолчанию. Всё меняется командой /settings.
 DEFAULT_CONFIG = {
+    "lang": None,              # язык сообщений: "en" / "ru"; None = по языку сервера в Discord
     "bot_nick": None,          # ник бота на сервере; None = не трогать
     "remind_role_id": None,    # /remind отмечает только людей с этой ролью; None = всех
     "party_channel_id": None,  # канал, где ищут пати (упоминается в меню позиций)
