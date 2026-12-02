@@ -33,6 +33,25 @@ def user_lang(interaction: discord.Interaction) -> str:
     return lang_from_locale(interaction.locale) or guild_lang(interaction.guild)
 
 
+def plural(lang: str, n: int, forms: tuple) -> str:
+    """Число со словом в правильной форме: 1 игра, 3 игры, 253 игры, 11 игр / 1 game, 5 games."""
+    if lang == "ru":
+        one, few, many = forms
+        if n % 10 == 1 and n % 100 != 11:
+            word = one
+        elif 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+            word = few
+        else:
+            word = many
+    else:
+        word = forms[0] if n == 1 else forms[1]
+    return f"{n} {word}"
+
+
+def games(lang: str, n: int) -> str:
+    return plural(lang, n, t(lang, "games_forms"))
+
+
 def t(lang: str, key: str, **kwargs):
     value = STRINGS.get(lang, {}).get(key, STRINGS["en"][key])
     return value.format(**kwargs) if kwargs and isinstance(value, str) else value
@@ -127,9 +146,11 @@ STRINGS = {
         "profile_desc": "{member}'s Dota 2 profile",
         "profile_rank": "Rank",
         "profile_matches": "Matches",
-        "profile_matches_value": "{total} games · **{wr}** wins",
+        "profile_matches_value": "{games} · **{wr}** wins",
         "profile_heroes": "Favorite heroes",
-        "profile_hero_line": "**{hero}**: {games} games, {wr} wins",
+        "profile_hero_line": "**{hero}**: {games}, {wr} wins",
+        "games_forms": ("game", "games"),
+        "error": "Something went wrong on my side 😔 Try again in a minute. If it keeps happening, tell the server admin.",
         "profile_recent": "Recent matches",
         "profile_recent_hidden": "Hidden: turn on “Expose Public Match Data” in Dota",
         "profile_footer": "Data: OpenDota · updates after every game",
@@ -250,9 +271,11 @@ STRINGS = {
         "profile_desc": "Профиль {member} в Dota 2",
         "profile_rank": "Ранг",
         "profile_matches": "Матчи",
-        "profile_matches_value": "{total} игр · **{wr}** побед",
+        "profile_matches_value": "{games} · **{wr}** побед",
         "profile_heroes": "Любимые герои",
-        "profile_hero_line": "**{hero}** — {games} игр, {wr} побед",
+        "profile_hero_line": "**{hero}** — {games}, {wr} побед",
+        "games_forms": ("игра", "игры", "игр"),
+        "error": "Что-то пошло не так на моей стороне 😔 Попробуй ещё раз через минуту. Если повторяется — напиши админу сервера.",
         "profile_recent": "Последние матчи",
         "profile_recent_hidden": "Скрыты — включи в Dota «Общедоступная история матчей»",
         "profile_footer": "Данные: OpenDota · обновляются после каждой игры",

@@ -7,6 +7,7 @@
 
 import asyncio
 import os
+import traceback
 import random
 import re
 from pathlib import Path
@@ -17,7 +18,7 @@ from discord import app_commands
 from discord.app_commands import Choice
 
 import storage
-from i18n import LANG_NAMES, SUPPORTED, CommandTranslator, guild_lang, t, user_lang
+from i18n import LANG_NAMES, SUPPORTED, CommandTranslator, games, guild_lang, t, user_lang
 
 # ===================== ОБЩИЕ НАСТРОЙКИ =====================
 
@@ -65,6 +66,25 @@ HERO_TYPES = {"Carry": "⚔️ Carry", "Support": "💚 Support", "Initiator": "
 BUTTON_ID = "dota_nick:set"
 
 
+async def report_error(interaction: discord.Interaction, error: Exception, where: str) -> None:
+    """Пишет ошибку в лог и вежливо отвечает пользователю вместо «Взаимодействие не удалось»."""
+    print(f"[!] Ошибка в {where}: {error!r}")
+    traceback.print_exception(error)
+    text = t(user_lang(interaction), "error")
+    try:
+        if interaction.response.is_done():
+            await interaction.followup.send(text, ephemeral=True)
+        else:
+            await interaction.response.send_message(text, ephemeral=True)
+    except discord.HTTPException:
+        pass
+
+
+class SafeView(discord.ui.View):
+    async def on_error(self, interaction, error, item):
+        await report_error(interaction, error, f"кнопке/меню {getattr(item, 'custom_id', item)}")
+
+
 def position_label(lang: str, role_name: str) -> str:
     emoji, key = next((e, k) for n, e, k in POSITIONS if n == role_name)
     return f"{emoji} {t(lang, key)}"
@@ -73,6 +93,9 @@ def position_label(lang: str, role_name: str) -> str:
 # ===================== НИКИ =====================
 
 class NickModal(discord.ui.Modal):
+    async def on_error(self, interaction, error):
+        await report_error(interaction, error, "окне ввода ника")
+
     def __init__(self, lang: str):
         super().__init__(title=t(lang, "nick_modal_title"))
         self.lang = lang
@@ -103,7 +126,7 @@ class NickModal(discord.ui.Modal):
         await interaction.response.send_message(t(self.lang, "nick_done", nick=new_nick), ephemeral=True)
 
 
-class NickButtonView(discord.ui.View):
+class NickButtonView(SafeView):
     def __init__(self, lang: str = "en"):
         super().__init__(timeout=None)  # кнопка работает всегда, даже после перезапуска бота
         self.set_nick.label = t(lang, "nick_button")
@@ -139,7 +162,7 @@ async def apply_positions(interaction: discord.Interaction, chosen: list[str]):
     await interaction.response.send_message(text, ephemeral=True)
 
 
-class PositionView(discord.ui.View):
+class PositionView(SafeView):
     def __init__(self, lang: str = "en"):
         super().__init__(timeout=None)
         self.pick.placeholder = t(lang, "roles_placeholder")
@@ -193,7 +216,7 @@ def parse_party(message: discord.Message):
     return leader_id, mode_f.value, looking_f.value, e.description, members, total
 
 
-class PartyView(discord.ui.View):
+class PartyView(SafeView):
     def __init__(self, lang: str = "en", active: bool = True):
         super().__init__(timeout=None)
         self.join.label = t(lang, "party_join")
@@ -282,7 +305,7 @@ async def od_get(path: str):
             if r.status != 200:
                 return None
             return await r.json()
-    except (aiohttp.ClientError, asyncio.TimeoutError):
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
         return None
 
 
@@ -320,6 +343,7 @@ class DotaBot(discord.Client):
 
     async def setup_hook(self):
         storage.init()
+        self.tree.on_error = self.on_command_error
         await self.tree.set_translator(CommandTranslator())  # русские подписи команд в меню Discord
         self.add_view(NickButtonView())  # чтобы старые кнопки работали после перезапуска
         self.add_view(PositionView())
@@ -336,7 +360,10 @@ class DotaBot(discord.Client):
         # зарегистрировать один раз за запуск.
         if not self._prepared:
             for guild in self.guilds:
-                await self.prepare_guild(guild)
+                try:
+                    await self.prepare_guild(guild)
+                except discord.HTTPException as e:
+                    print(f"[!] Не смог подготовить сервер «{guild.name}»: {e}")
             self._prepared = True
         print(f"Бот {self.user} онлайн! Серверов: {len(self.guilds)}")
         if not self.guilds:
@@ -344,7 +371,19 @@ class DotaBot(discord.Client):
 
     async def on_guild_join(self, guild: discord.Guild):
         print(f"Бота добавили на сервер «{guild.name}»")
-        await self.prepare_guild(guild)
+        try:
+            await self.prepare_guild(guild)
+        except discord.HTTPException as e:
+            print(f"[!] Не смог подготовить сервер «{guild.name}»: {e}")
+
+    async def on_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        name = interaction.command.qualified_name if interaction.command else "?"
+        await report_error(interaction, getattr(error, "original", error), f"/{name}")
+
+    async def close(self):
+        if _http and not _http.closed:
+            await _http.close()
+        await super().close()
 
 
 async def apply_bot_nick(guild: discord.Guild) -> bool:
@@ -354,7 +393,7 @@ async def apply_bot_nick(guild: discord.Guild) -> bool:
         return True
     try:
         await guild.me.edit(nick=nick)
-    except discord.Forbidden:
+    except discord.HTTPException:
         print(f"[!] Не могу сменить себе ник на «{guild.name}»: дай роли бота право «Изменить никнейм».")
         return False
     return True
@@ -564,8 +603,8 @@ async def profile(interaction: discord.Interaction, member: discord.Member | Non
     win, lose = wl.get("win", 0), wl.get("lose", 0)
     if win + lose:
         embed.add_field(name=t(lang, "profile_matches"),
-                        value=t(lang, "profile_matches_value", total=win + lose, wr=f"{win / (win + lose):.0%}"))
-    top_lines = [t(lang, "profile_hero_line", hero=hname(h["hero_id"]), games=h["games"], wr=f"{h['win'] / h['games']:.0%}")
+                        value=t(lang, "profile_matches_value", games=games(lang, win + lose), wr=f"{win / (win + lose):.0%}"))
+    top_lines = [t(lang, "profile_hero_line", hero=hname(h["hero_id"]), games=games(lang, h["games"]), wr=f"{h['win'] / h['games']:.0%}")
                  for h in top if h.get("games")]
     if top_lines:
         embed.add_field(name=t(lang, "profile_heroes"), value="\n".join(top_lines), inline=False)
@@ -687,7 +726,7 @@ async def settings_remind_role(interaction: discord.Interaction, role: discord.R
 async def settings_nav_add(
     interaction: discord.Interaction,
     section: app_commands.Range[str, 1, 100],
-    channel: discord.abc.GuildChannel,
+    channel: discord.TextChannel | discord.VoiceChannel | discord.ForumChannel | discord.StageChannel,
     description: app_commands.Range[str, 1, 100],
 ):
     config = storage.get_config(interaction.guild.id)
