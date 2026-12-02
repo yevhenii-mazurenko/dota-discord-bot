@@ -8,8 +8,10 @@
 
 ## Скриншоты
 
-| Выбор позиций (`/setup_roles`) | Регистрация ника (`/setup_nick`) |
+| Сбор пати (`/party`) | Профиль игрока (`/profile`) |
 |---|---|
+| <img src="docs/screenshots/party.png" alt="Карточка пати: лидер, режим, позиция, состав и кнопки" width="440"> | <img src="docs/screenshots/profile.png" alt="Профиль: ранг, винрейт, любимые герои, последние матчи" width="440"> |
+| **Выбор позиций (`/setup_roles`)** | **Регистрация ника (`/setup_nick`)** |
 | <img src="docs/screenshots/roles.png" alt="Меню выбора позиций" width="440"> | <img src="docs/screenshots/nick.png" alt="Карточка с кнопкой ввода ника" width="440"> |
 | **Меню команды `/party` на русском** | **Случайный герой (`/random_hero`)** |
 | <img src="docs/screenshots/party-command.png" alt="Команда /party с переведёнными параметрами" width="440"> | <img src="docs/screenshots/random-hero.png" alt="Карточка случайного героя" width="300"> |

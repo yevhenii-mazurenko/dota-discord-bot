@@ -12,8 +12,10 @@ It runs on any number of servers. Each server has its own settings, changed with
 
 Taken on a live Russian-language community server, where the bot runs under the nickname set by the server admins.
 
-| Position picker (`/setup_roles`) | Nickname registration (`/setup_nick`) |
+| Party finder (`/party`) | Player profile (`/profile`) |
 |---|---|
+| <img src="docs/screenshots/party.png" alt="Party card: leader, mode, wanted position, roster and Join / Leave / Close buttons" width="440"> | <img src="docs/screenshots/profile.png" alt="Profile card: rank, win rate, favorite heroes, recent matches" width="440"> |
+| **Position picker (`/setup_roles`)** | **Nickname registration (`/setup_nick`)** |
 | <img src="docs/screenshots/roles.png" alt="Position picker with a select menu" width="440"> | <img src="docs/screenshots/nick.png" alt="Nickname registration card with a button" width="440"> |
 | **Localized command menu (`/party`)** | **Random hero (`/random_hero`)** |
 | <img src="docs/screenshots/party-command.png" alt="Party command with translated options" width="440"> | <img src="docs/screenshots/random-hero.png" alt="Random hero card with the hero image" width="300"> |
