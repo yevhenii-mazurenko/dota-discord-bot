@@ -1,61 +1,74 @@
-# Dota 2 Discord-бот
+<p align="center"><img src="docs/banner.svg" alt="Courier: a Discord bot for Dota 2 communities" width="100%"></p>
 
-Бот для игровых Discord-серверов по Dota 2: ставит участникам ники из Доты, выдаёт роли позиций, собирает пати и показывает статистику игроков через OpenDota API.
+**English** · [Русский](README.ru.md)
 
-Работает на любом количестве серверов: у каждого сервера свои настройки, они меняются командой `/settings` прямо в Discord, без правки кода.
+# Courier: a Discord bot for Dota 2 communities
 
-## Языки: английский и русский
-- Меню команд Discord показывает на языке клиента: у кого Discord на русском, видит русские подсказки и параметры.
-- Личные ответы бота (видит только нажавший) приходят на языке пользователя.
-- Сообщения в каналах (карточки, пати, профиль) пишутся на языке сервера: `/settings language`. По умолчанию язык берётся из настроек сервера в Discord.
-- Все тексты лежат в `i18n.py`. Чтобы добавить язык, достаточно добавить ещё один словарь.
+Courier takes care of the routine on a Dota 2 Discord server: it sets members' server nicknames to their in-game names, hands out position roles, gathers parties with one command and shows player stats from OpenDota.
 
-## Возможности
-| Команда | Что делает |
+It runs on any number of servers. Each server has its own settings, changed with `/settings` right in Discord, with no code edits. Commands and messages are available in English and Russian.
+
+## Features
+
+| Command | What it does |
 |---|---|
-| `/setup_nick` | Публикует сообщение с кнопкой «Указать ник в Dota». Бот ставит этот ник как ник на сервере |
-| `/remind` | Отмечает всех, кто ещё не указал ник |
-| `/setup_nav` | Публикует навигацию по каналам сервера |
-| `/setup_roles` | Публикует меню выбора позиций в Dota. Недостающие роли POS 1–5 создаёт сам |
-| `/party` | Собирает пати: режим, кого ищем, лидер |
-| `/dota_link` | Привязывает аккаунт Dota 2 (ссылка Dotabuff / OpenDota / Stratz или ID) |
-| `/profile` | Профиль игрока: ранг, винрейт, любимые герои, последние матчи |
-| `/random_hero` | Случайный герой |
+| `/setup_nick` | Posts a card with a **Set Dota nickname** button. The member types their in-game name and the bot sets it as their server nickname |
+| `/remind` | Pings everyone who hasn't set a nickname yet (optionally only members with a given role) |
+| `/setup_roles` | Posts a position picker (Pos 1–5). Creates missing roles automatically |
+| `/party` | Starts a party card: mode, slots, wanted position. Members join with a button; the leader can close it. Pings the position role |
+| `/dota_link` | Links a Dota 2 account: Friend ID, Steam64 or a Steam / Dotabuff / OpenDota / Stratz link |
+| `/profile` | Rank, win rate, favorite heroes and recent matches from OpenDota |
+| `/random_hero` | Random hero, optionally by role (carry, support, initiator, nuker) |
+| `/setup_nav` | Posts a navigation card with the server's main channels |
 
-### Настройки сервера: `/settings`
-| Команда | Что делает |
+### Server settings: `/settings`
+
+| Command | What it does |
 |---|---|
-| `/settings show` | Показывает текущие настройки |
-| `/settings language` | Язык сообщений на сервере: авто, English, Русский |
-| `/settings nickname` | Ник бота на сервере |
-| `/settings party_channel` | Канал, где ищут пати (упоминается в меню позиций) |
-| `/settings remind_role` | `/remind` отмечает только людей с этой ролью |
-| `/settings nav_add` / `nav_remove` | Добавить или убрать канал в навигации |
-| `/settings nav_footer` | Подпись внизу навигации |
+| `/settings show` | Current settings |
+| `/settings language` | Language of the bot's messages: auto, English, Russian |
+| `/settings nickname` | Bot nickname on this server |
+| `/settings party_channel` | Channel where people look for parties |
+| `/settings remind_role` | `/remind` pings only this role |
+| `/settings nav_add` / `nav_remove` | Add or remove a channel in the navigation |
+| `/settings nav_footer` | Footer under the navigation |
 
-Команды `/setup_*`, `/remind` и `/settings` видны только тем, у кого есть право «Управлять сервером».
+`/setup_*`, `/remind` and `/settings` are visible only to members with the **Manage Server** permission.
 
-### Быстрый старт на новом сервере
-1. Пригласить бота с правами «Управлять ролями», «Управлять никнеймами», «Изменить никнейм», «Отправлять сообщения», «Встраивать ссылки».
-2. Поднять роль бота выше ролей участников.
-3. `/settings nav_add` для нужных каналов, затем `/setup_nav`, `/setup_roles`, `/setup_nick` в своих каналах.
+### Languages
+- Slash-command hints follow each member's Discord language.
+- Private replies (seen only by the person who clicked) use the member's language.
+- Messages posted in channels (cards, parties, profiles) use the server language from `/settings language`.
+- All texts live in [`i18n.py`](i18n.py). Adding a language means adding one more dictionary.
 
-## Стек
-Python, discord.py (slash-команды, кнопки, модальные окна), aiohttp, SQLite, OpenDota API.
+## How it's built
 
-- `bot.py`: команды и интерфейс.
-- `storage.py`: хранилище SQLite (`bot.db`): настройки серверов, ники, привязанные аккаунты.
-- `i18n.py`: тексты на английском и русском, перевод команд для меню Discord.
+- **Python, discord.py 2**: slash commands, buttons, select menus, modals, command localization.
+- **Persistent UI**: buttons keep working after a restart. The party state is stored in the card itself, so no database is needed for it.
+- **SQLite** ([`storage.py`](storage.py)): per-server settings, nicknames, linked accounts.
+- **OpenDota API** over a shared `aiohttp` session; profile requests run in parallel, and network errors turn into a friendly message instead of a crash.
 
-## Запуск
-1. Установить зависимости: `pip install discord.py aiohttp`
-2. Скопировать `.env.example` в `.env` и вписать токен бота из Discord Developer Portal.
-3. Запустить `python bot.py`.
+```
+bot.py        commands, buttons and cards
+storage.py    SQLite storage (bot.db)
+i18n.py       English and Russian texts, command translations
+run.bat       keeps the bot running on Windows: restarts it 10 s after a crash
+```
 
-### Работа в фоне на Windows
-- `run.bat` запускает бота и перезапускает его через 10 секунд, если он упал. Лог пишется в `bot.log`.
-- `start-hidden.vbs` запускает `run.bat` без окна. Ярлык на него лежит в автозагрузке Windows.
-- `stop.bat` останавливает бота.
+## Run it yourself
 
-## Файлы, которые не попадают в git
-`.env` (токен), `bot.db` (настройки и данные участников), `bot.log`, а также старые `nicks.json` и `dota_accounts.json`: при первом запуске они переносятся в `bot.db` и остаются как резервная копия.
+1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications), add a bot and turn on **Server Members Intent**.
+2. Install the dependencies (Python 3.11+):
+   ```
+   pip install discord.py aiohttp
+   ```
+3. Copy `.env.example` to `.env` and put the bot token there.
+4. Run `python bot.py`.
+5. Invite the bot with the permissions **Manage Roles**, **Manage Nicknames**, **Change Nickname**, **Send Messages**, **Embed Links**, then move the bot's role above the members' roles.
+6. On the server: `/settings nav_add` for the channels you want, then `/setup_nav`, `/setup_roles` and `/setup_nick` in their channels.
+
+On Windows, `start-hidden.vbs` starts `run.bat` without a window (put a shortcut to it in Startup), and `stop.bat` stops the bot.
+
+## Author
+
+Yevhenii Mazurenko: websites, bots and automation. Need a bot like this for your community? [yevhenii-mazurenko.github.io](https://yevhenii-mazurenko.github.io)

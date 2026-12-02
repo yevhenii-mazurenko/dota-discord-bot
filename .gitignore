@@ -12,3 +12,6 @@ __pycache__/
 bot.db
 bot.db-wal
 bot.db-shm
+
+# Local path to python.exe (used by run.bat)
+python.local.txt
