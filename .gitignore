@@ -1,0 +1,14 @@
+# Секреты
+.env
+
+# Данные сервера (ID участников Discord) и логи
+nicks.json
+dota_accounts.json
+bot.log
+
+# Python
+__pycache__/
+*.pyc
+bot.db
+bot.db-wal
+bot.db-shm
