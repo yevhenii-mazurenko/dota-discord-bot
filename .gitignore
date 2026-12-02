@@ -15,3 +15,6 @@ bot.db-shm
 
 # Local path to python.exe (used by run.bat)
 python.local.txt
+
+# Исходные скриншоты (могут содержать лишнее)
+docs/screenshots/raw/
